@@ -31,7 +31,7 @@
 #include <winsock2.h>
 #include <winapifamily.h>
 
-extern rpl_gettimeofday(struct timeval *restrict, void *restrict);
+extern int rpl_gettimeofday(struct timeval *restrict, void *restrict);
 #define gettimeofday rpl_gettimeofday
 
 #endif /* _MSC_VER */

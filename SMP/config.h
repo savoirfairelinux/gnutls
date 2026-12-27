@@ -2178,6 +2178,7 @@ _GL_UNUSED_LABEL should be used with a trailing ;*/
 
 /* The nodiscard attribute was added in gcc 3.0.*/
 #define _GL_ATTRIBUTE_MAYBE_UNUSED /* empty */
+#define _GL_UNNAMED(id) id
 
 /* The nodiscard attribute was added in gcc 3.0.*/
 #define _GL_ATTRIBUTE_FALLTHROUGH /* empty */
