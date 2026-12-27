@@ -960,3 +960,4 @@ tmp-*
 *.trs
 win32
 win64
+.DS_Store
