@@ -80,23 +80,10 @@ index e8661b884..778b04609 100644
  	switch (type) {
  	case BINDER_EXT:
 diff --git a/lib/global.c b/lib/global.c
-index d14aca1a7..ff9ac3add 100644
+index d14aca1a7..5162d7bbf 100644
 --- a/lib/global.c
 +++ b/lib/global.c
-@@ -42,8 +42,12 @@
- #include "str.h"
- #include "global.h"
- #ifdef HAVE_LEANCRYPTO
-+#ifdef _MSC_VER
-+#include <leancrypto/lc_init.h>
-+#else
- #include <leancrypto.h>
- #endif
-+#endif
- 
- #ifdef ENABLE_PKCS11
- #include "pkcs11/p11_provider.h"
-@@ -54,6 +58,7 @@
+@@ -54,6 +54,7 @@
  /* Minimum library versions we accept. */
  #define GNUTLS_MIN_LIBTASN1_VERSION "0.3.4"
  
@@ -104,7 +91,7 @@ index d14aca1a7..ff9ac3add 100644
  #ifdef __sun
  #pragma fini(lib_deinit)
  #pragma init(lib_init)
-@@ -76,6 +81,7 @@ inline static int _gnutls_global_init_skip(void)
+@@ -76,6 +77,7 @@ inline static int _gnutls_global_init_skip(void)
  	return 0;
  }
  #endif
@@ -112,7 +99,7 @@ index d14aca1a7..ff9ac3add 100644
  
  /* created by asn1c */
  extern const asn1_static_node gnutls_asn1_tab[];
-@@ -553,6 +559,7 @@ const char *gnutls_check_version(const char *req_version)
+@@ -553,6 +555,7 @@ const char *gnutls_check_version(const char *req_version)
  	return NULL;
  }
  
@@ -120,7 +107,7 @@ index d14aca1a7..ff9ac3add 100644
  static void _CONSTRUCTOR lib_init(void)
  {
  	int ret;
-@@ -611,6 +618,7 @@ static void _DESTRUCTOR lib_deinit(void)
+@@ -611,6 +614,7 @@ static void _DESTRUCTOR lib_deinit(void)
  
  	_gnutls_global_deinit(1);
  }
@@ -165,26 +152,6 @@ index 9e271476c..80d8ccc8f 100644
  int gnutls_ocsp_resp_get_extension(gnutls_ocsp_resp_const_t resp, unsigned indx,
  				   gnutls_datum_t *oid, unsigned int *critical,
  				   gnutls_datum_t *data);
-diff --git a/lib/nettle/pk.c b/lib/nettle/pk.c
-index 21073cbbe..9c45b7827 100644
---- a/lib/nettle/pk.c
-+++ b/lib/nettle/pk.c
-@@ -69,8 +69,15 @@
- #include "dh.h"
- #include "audit.h"
- #ifdef HAVE_LEANCRYPTO
-+#ifdef _MSC_VER
-+/* Leancrypto does not install its umbrella header on Windows. */
-+#include <leancrypto/lc_dilithium.h>
-+#include <leancrypto/lc_kyber.h>
-+#include <leancrypto/lc_rng.h>
-+#else
- #include <leancrypto.h>
- #endif
-+#endif
- #include "attribute.h"
- 
- #define MAX_PRIME_CURVE_COORD_SIZE 66
 diff --git a/lib/system/fastopen.c b/lib/system/fastopen.c
 index fe491741f..88b6a90dd 100644
 --- a/lib/system/fastopen.c

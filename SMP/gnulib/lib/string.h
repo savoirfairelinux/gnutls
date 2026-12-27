@@ -36,6 +36,7 @@
 #endif
 
 #include <stdint.h>
+#include <stdbool.h>
 #include <ctype.h>
 
 #define  S_N    0x0
@@ -59,6 +60,12 @@ extern void rpl_explicit_bzero(void *s, size_t len);
 
 static __inline int streq(const char *s1, const char *s2) { return strcmp(s1, s2) == 0; }
 static __inline char *strnul(const char *s) { return (char *)(s + strlen(s)); }
+static __inline bool memeq(const void *a, const void *b, size_t n) { return memcmp(a, b, n) == 0; }
+static __inline char *strchrnul(const char *s, int c)
+{
+    const char *match = strchr(s, c);
+    return match ? (char *)match : strnul(s);
+}
 
 __inline void mbszero (mbstate_t *ps) { memset (ps, 0, sizeof(mbstate_t)); }
 

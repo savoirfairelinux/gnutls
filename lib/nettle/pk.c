@@ -69,14 +69,7 @@
 #include "dh.h"
 #include "audit.h"
 #ifdef HAVE_LEANCRYPTO
-#ifdef _MSC_VER
-/* Leancrypto does not install its umbrella header on Windows. */
-#include <leancrypto/lc_dilithium.h>
-#include <leancrypto/lc_kyber.h>
-#include <leancrypto/lc_rng.h>
-#else
 #include <leancrypto.h>
-#endif
 #endif
 #include "attribute.h"
 

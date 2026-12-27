@@ -42,11 +42,7 @@
 #include "str.h"
 #include "global.h"
 #ifdef HAVE_LEANCRYPTO
-#ifdef _MSC_VER
-#include <leancrypto/lc_init.h>
-#else
 #include <leancrypto.h>
-#endif
 #endif
 
 #ifdef ENABLE_PKCS11
