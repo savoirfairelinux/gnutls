@@ -31,6 +31,7 @@ vcpkg_configure_meson(
         -Daes_kw=disabled
         -Daes_gcm=disabled
         -Daes_xts=disabled
+        -Ddrbg_ctr=disabled
 )
 vcpkg_install_meson()
 vcpkg_fixup_pkgconfig()
