@@ -1,0 +1,47 @@
+--- a/sym/src/meson.build
++++ b/sym/src/meson.build
+@@ -105,7 +105,7 @@
+ 	lc_aes = 1
+ 
+ 	# AES-NI
+-	if (x86_64_asm)
++	if (x86_64_asm and host_machine.system() != 'windows')
+ 		lc_aesni_asm = 1
+ 		src += files([ 'aes_cbc_aesni.c', ])
+ 	else
+@@ -134,7 +134,7 @@
+ 	lc_aes = 1
+ 
+ 	# AES-NI
+-	if (x86_64_asm)
++	if (x86_64_asm and host_machine.system() != 'windows')
+ 		lc_aesni_asm = 1
+ 		src += files([ 'aes_ctr_aesni.c' ])
+ 	else
+@@ -164,7 +164,7 @@
+ 	lc_block = 1
+ 
+ 	# AES-NI
+-	if (x86_64_asm)
++	if (x86_64_asm and host_machine.system() != 'windows')
+ 		lc_aesni_asm = 1
+ 		src += files([ 'aes_kw_aesni.c' ])
+ 	else
+@@ -199,7 +199,7 @@
+ 	lc_aes_block = 1
+ 
+ 	# AES-NI
+-	if (x86_64_asm)
++	if (x86_64_asm and host_machine.system() != 'windows')
+ 		lc_aesni_asm = 1
+ 		lc_block = 1
+ 		src += files([ 'aes_xts_aesni.c' ])
+@@ -231,7 +231,7 @@
+ 	lc_aes = 1
+ 
+ 	# AES-NI
+-	if (x86_64_asm)
++	if (x86_64_asm and host_machine.system() != 'windows')
+ 		lc_aesni_asm = 1
+ 		src += files([ 'aes_block_aesni.c' ])
+ 	else

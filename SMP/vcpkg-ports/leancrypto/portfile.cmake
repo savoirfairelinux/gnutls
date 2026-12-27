@@ -6,6 +6,8 @@ vcpkg_from_github(
     REF "v${VERSION}"
     SHA512 e73684f9597ce4c31d383b7a47c45d2841c881460ad6241e5217f9e2785f66dc211cffe21759a6a0a2145d600e3c434613ee230482f87f091a9ab5549acaf2e2
     HEAD_REF master
+    # GnuTLS already links the unprefixed AES-NI symbols.
+    PATCHES windows-aesni.patch
 )
 
 # Leancrypto uses Clang extensions while targeting the MSVC ABI.
@@ -24,14 +26,6 @@ vcpkg_configure_meson(
         -Dhqc_128=disabled
         -Dhqc_192=disabled
         -Dhqc_256=disabled
-        # GnuTLS provides AES and already links the unprefixed AES-NI symbols.
-        -Daes_block=disabled
-        -Daes_cbc=disabled
-        -Daes_ctr=disabled
-        -Daes_kw=disabled
-        -Daes_gcm=disabled
-        -Daes_xts=disabled
-        -Ddrbg_ctr=disabled
 )
 vcpkg_install_meson()
 vcpkg_fixup_pkgconfig()
