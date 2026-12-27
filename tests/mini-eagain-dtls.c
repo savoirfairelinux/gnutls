@@ -48,6 +48,7 @@ static int handshake = 0;
 
 void doit(void)
 {
+#ifdef ENABLE_TLS1_1
 	/* Server stuff. */
 	gnutls_anon_server_credentials_t s_anoncred;
 	const gnutls_datum_t p3 = { (void *)pkcs3, strlen(pkcs3) };
@@ -78,7 +79,8 @@ void doit(void)
 		"NONE:+VERS-DTLS1.0:+CIPHER-ALL:+MAC-ALL:+SIGN-ALL:+COMP-ALL:+ANON-DH",
 		NULL);
 	if (ret < 0)
-		exit(1);
+		fail("error in server priority_set_direct: %s\n",
+		     gnutls_strerror(ret));
 	gnutls_credentials_set(server, GNUTLS_CRD_ANON, s_anoncred);
 	gnutls_transport_set_push_function(server, server_push);
 	gnutls_transport_set_pull_function(server, server_pull);
@@ -94,7 +96,8 @@ void doit(void)
 		"NONE:+VERS-DTLS1.0:+CIPHER-ALL:+MAC-ALL:+SIGN-ALL:+COMP-ALL:+ANON-DH",
 		NULL);
 	if (cret < 0)
-		exit(1);
+		fail("error in client priority_set_direct: %s\n",
+		     gnutls_strerror(cret));
 	gnutls_credentials_set(client, GNUTLS_CRD_ANON, c_anoncred);
 	gnutls_transport_set_push_function(client, client_push);
 	gnutls_transport_set_pull_function(client, client_pull);
@@ -111,7 +114,9 @@ void doit(void)
 
 	do {
 		ret = gnutls_record_send(client, MSG, strlen(MSG));
-	} while (ret == GNUTLS_E_AGAIN);
+	} while (ret < 0 && !gnutls_error_is_fatal(ret));
+	if (ret < 0)
+		fail("error in record_send: %s\n", gnutls_strerror(ret));
 
 	msglen = strlen(MSG);
 	TRANSFER(client, server, MSG, msglen, buffer, MAX_BUF);
@@ -119,8 +124,17 @@ void doit(void)
 	if (debug)
 		fputs("\n", stdout);
 
-	gnutls_bye(client, GNUTLS_SHUT_WR);
-	gnutls_bye(server, GNUTLS_SHUT_WR);
+	do {
+		cret = gnutls_bye(client, GNUTLS_SHUT_WR);
+	} while (cret < 0 && !gnutls_error_is_fatal(cret));
+	if (cret < 0)
+		fail("error in client bye: %s\n", gnutls_strerror(cret));
+
+	do {
+		sret = gnutls_bye(server, GNUTLS_SHUT_WR);
+	} while (sret < 0 && !gnutls_error_is_fatal(sret));
+	if (sret < 0)
+		fail("error in server bye: %s\n", gnutls_strerror(sret));
 
 	gnutls_deinit(client);
 	gnutls_deinit(server);
@@ -131,4 +145,7 @@ void doit(void)
 	gnutls_dh_params_deinit(dh_params);
 
 	gnutls_global_deinit();
+#else
+	exit(77);
+#endif
 }

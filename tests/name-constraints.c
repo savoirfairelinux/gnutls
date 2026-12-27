@@ -156,8 +156,7 @@ void doit(void)
 								 &name);
 
 		if (ret >= 0 && i == 2) {
-			if (name.size != 3 ||
-			    memcmp(name.data, ".eu", 3) != 0) {
+			if (name.size != 3 || !memeq(name.data, ".eu", 3)) {
 				fail("error reading 2nd constraint\n");
 			}
 		}
@@ -242,7 +241,7 @@ void doit(void)
 
 		if (ret >= 0 && i == 1) {
 			if (name.size != name1.size ||
-			    memcmp(name.data, name1.data, name1.size) != 0) {
+			    !memeq(name.data, name1.data, name1.size)) {
 				fail("%d: error reading 1st constraint\n",
 				     __LINE__);
 			}
@@ -261,14 +260,14 @@ void doit(void)
 
 		if (ret >= 0 && i == 1) {
 			if (name.size != name2.size ||
-			    memcmp(name.data, name2.data, name2.size) != 0) {
+			    !memeq(name.data, name2.data, name2.size)) {
 				fail("%d: error reading 1st excluded constraint\n",
 				     __LINE__);
 			}
 		}
 		if (ret >= 0 && i == 2) {
 			if (name.size != name3.size ||
-			    memcmp(name.data, name3.data, name3.size) != 0) {
+			    !memeq(name.data, name3.data, name3.size)) {
 				fail("%d: error reading 1st excluded constraint\n",
 				     __LINE__);
 			}
@@ -348,9 +347,115 @@ void doit(void)
 	gnutls_x509_name_constraints_deinit(nc);
 	gnutls_x509_crt_deinit(crt);
 
-	/* 4: corner cases */
+	/* 4: unsupported constraints */
 
-	/* 4a: empty excluded name (works as wildcard) */
+	/* 4a: SAN_DN */
+
+	ret = gnutls_x509_name_constraints_init(&nc);
+	check_for_error(ret);
+
+	set_name("CN=Test2", &name); /* no constraints: accepted */
+	ret = gnutls_x509_name_constraints_check(nc, GNUTLS_SAN_DN, &name);
+	check_test_result(ret, NAME_ACCEPTED, &name);
+
+	set_name("example.com", &name);
+	ret = gnutls_x509_name_constraints_add_excluded(nc, GNUTLS_SAN_DNSNAME,
+							&name);
+	check_for_error(ret);
+
+	set_name("CN=Test2", &name); /* unrelated constraints: still accepted */
+	ret = gnutls_x509_name_constraints_check(nc, GNUTLS_SAN_DN, &name);
+	check_test_result(ret, NAME_ACCEPTED, &name);
+
+	set_name("CN=Test1", &name);
+	ret = gnutls_x509_name_constraints_add_permitted(nc, GNUTLS_SAN_DN,
+							 &name);
+	check_for_error(ret);
+
+	set_name("CN=Test2", &name); /* mismatch: rejected (unsupported) */
+	ret = gnutls_x509_name_constraints_check(nc, GNUTLS_SAN_DN, &name);
+	check_test_result(ret, NAME_REJECTED, &name);
+
+	set_name("CN=Test2", &name);
+	ret = gnutls_x509_name_constraints_add_permitted(nc, GNUTLS_SAN_DN,
+							 &name);
+	check_for_error(ret);
+
+	set_name("CN=Test2", &name); /* match: rejected (unsupported) */
+	ret = gnutls_x509_name_constraints_check(nc, GNUTLS_SAN_DN, &name);
+	check_test_result(ret, NAME_REJECTED, &name);
+
+	gnutls_x509_name_constraints_deinit(nc);
+
+	ret = gnutls_x509_name_constraints_init(&nc);
+	check_for_error(ret);
+
+	set_name("CN=Test1", &name);
+	ret = gnutls_x509_name_constraints_add_excluded(nc, GNUTLS_SAN_DN,
+							&name);
+	check_for_error(ret);
+
+	set_name("CN=TestX", &name); /* mismatch: rejected (unsupported) */
+	ret = gnutls_x509_name_constraints_check(nc, GNUTLS_SAN_DN, &name);
+	check_test_result(ret, NAME_REJECTED, &name);
+
+	gnutls_x509_name_constraints_deinit(nc);
+
+	/* 4b: SAN_URI */
+
+	ret = gnutls_x509_name_constraints_init(&nc);
+	check_for_error(ret);
+
+	set_name("spiffe://example.org/", &name); /* no constraints: accepted */
+	ret = gnutls_x509_name_constraints_check(nc, GNUTLS_SAN_URI, &name);
+	check_test_result(ret, NAME_ACCEPTED, &name);
+
+	set_name("CN=Test1", &name);
+	ret = gnutls_x509_name_constraints_add_permitted(nc, GNUTLS_SAN_DN,
+							 &name);
+	check_for_error(ret);
+
+	set_name("spiffe://example.org/", &name); /* unrelated type: accepted */
+	ret = gnutls_x509_name_constraints_check(nc, GNUTLS_SAN_URI, &name);
+	check_test_result(ret, NAME_ACCEPTED, &name);
+
+	set_name("spiffe://example.org/excluded", &name);
+	ret = gnutls_x509_name_constraints_add_excluded(nc, GNUTLS_SAN_URI,
+							&name);
+	check_for_error(ret);
+
+	set_name("spiffe://example.org/", &name); /* rejected (unsupported) */
+	ret = gnutls_x509_name_constraints_check(nc, GNUTLS_SAN_URI, &name);
+	check_test_result(ret, NAME_REJECTED, &name);
+
+	set_name("spiffe://example.org/", &name);
+	ret = gnutls_x509_name_constraints_add_permitted(nc, GNUTLS_SAN_URI,
+							 &name);
+	check_for_error(ret);
+
+	set_name("spiffe://example.org/", &name); /* rejected (unsupported) */
+	ret = gnutls_x509_name_constraints_check(nc, GNUTLS_SAN_URI, &name);
+	check_test_result(ret, NAME_REJECTED, &name);
+
+	gnutls_x509_name_constraints_deinit(nc);
+
+	ret = gnutls_x509_name_constraints_init(&nc);
+	check_for_error(ret);
+
+	set_name("spiffe://example.org/", &name);
+	ret = gnutls_x509_name_constraints_add_permitted(nc, GNUTLS_SAN_URI,
+							 &name);
+	check_for_error(ret);
+
+	set_name("spiffe://example.org/", &name); /* rejected (unsupported) */
+	ret = gnutls_x509_name_constraints_check(nc, GNUTLS_SAN_URI, &name);
+	check_test_result(ret, NAME_REJECTED, &name);
+
+	gnutls_x509_name_constraints_deinit(nc);
+
+	/* 5: corner cases */
+
+	/* 5a: empty excluded name (works as wildcard) */
 
 	ret = gnutls_x509_name_constraints_init(&nc);
 	check_for_error(ret);
@@ -366,7 +471,7 @@ void doit(void)
 
 	gnutls_x509_name_constraints_deinit(nc);
 
-	/* 4b: case insensitivity */
+	/* 5b: case insensitivity */
 
 	ret = gnutls_x509_name_constraints_init(&nc);
 	check_for_error(ret);

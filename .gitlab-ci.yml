@@ -65,7 +65,7 @@ default:
   stage: bootstrap
   script:
     - devel/preserve-timestamp stamp.pre-bootstrap
-    - SUBMODULE_NOFETCH=1 ./bootstrap --copy --skip-po
+    - SUBMODULE_NOFETCH=1 ./bootstrap --copy
   artifacts:
     expire_in: 1 day
     untracked: true
@@ -161,7 +161,7 @@ commit-check:
     # we want $ALPINE_BASE_BUILD without git, so we are adding it here
     - apk add git bash grep clang21-extra-tools
     - devel/check_if_signed
-    - PATH=/usr/lib/llvm19/bin:$PATH devel/indent-gnutls
+    - PATH=/usr/lib/llvm21/bin:$PATH devel/indent-gnutls
     - devel/check-headers.sh
     - git diff --exit-code # nothing should change version controlled files
   retry: 0
@@ -173,9 +173,7 @@ fedora-docdist/build:
   needs:
     - fedora/bootstrap
   script:
-    # Fake distcheck-hook that checks bootstrap is called without --skip-po
-    - mkdir -p po/.reference
-    - CFLAGS="-std=c99 -O2 -g" dash ./configure --disable-gcc-warnings --cache-file $CCACHE_FILE --prefix=/usr --libdir=/usr/lib64 --disable-cxx --disable-non-suiteb-curves --enable-gtk-doc --disable-maintainer-mode --with-pkcs12-iter-count=10000
+    - CFLAGS="-std=c99 -O2 -g" dash ./configure --disable-gcc-warnings --cache-file $CCACHE_FILE --prefix=/usr --libdir=/usr/lib64 --disable-cxx --disable-non-suiteb-curves --enable-gtk-doc --enable-hpke --disable-maintainer-mode --with-pkcs12-iter-count=10000
     - make -j$BUILDJOBS -C doc stamp-vti
     - make -j$BUILDJOBS -C doc stamp_enums
     - make -j$BUILDJOBS
@@ -183,7 +181,6 @@ fedora-docdist/build:
     - make -j$BUILDJOBS -C doc/latex gnutls.pdf
     - DB2EPUBDIR=$(dirname $(find /usr/share/sgml/docbook/xsl-ns-stylesheets-*/epub/bin/ -name dbtoepub -print))
     - PATH="$PATH:$DB2EPUBDIR" make -C doc gnutls.epub
-  when: manual
 
 fedora-docdist/test:
   extends:
@@ -192,10 +189,7 @@ fedora-docdist/test:
   needs:
     - fedora-docdist/build
   script:
-    # Fake distcheck-hook that checks bootstrap is called without --skip-po
-    - mkdir -p po/.reference
     - make -j$CHECKJOBS distcheck
-  when: manual
 
 fedora-sanitizers/build:
   extends:
@@ -259,9 +253,9 @@ fedora-minimal/build:
   needs:
     - fedora/bootstrap
   script:
-    - dnf remove -y libunistring-devel libtasn1-devel libidn-devel
+    - dnf remove -y libunistring-devel libidn-devel
     - dnf install -y libtasn1-tools
-    - dash ./configure --cache-file $CCACHE_FILE --with-included-libtasn1
+    - dash ./configure --cache-file $CCACHE_FILE
       --disable-doc --disable-dtls-srtp-support --disable-alpn-support --disable-tests
       --disable-psk-authentication
       --disable-anon-authentication --disable-dhe --disable-ecdhe
@@ -393,7 +387,7 @@ fedora-interop/test:
     - tmt run plans -n interop tests -f "tag:interop-gnutls" -f "tag:interop-$TYPE" -f "tag:interop-$COMPONENT"  discover -v
     - echo "Slicing SLICE_TOTAL=$SLICES SLICE_ID=$SLICEID"
     - echo "Run the tests:"
-    - tmt run -a -e "SLICE_TOTAL=$SLICES" -e "SLICE_ID=$SLICEID" plans -n interop tests -f "tag:interop-gnutls" -f "tag:interop-$TYPE" -f "tag:interop-$COMPONENT" provision -h local --feeling-safe execute -h tmt --interactive
+    - tmt --allow-unsafe-behavior=provision/local run -a -e "SLICE_TOTAL=$SLICES" -e "SLICE_ID=$SLICEID" plans -n interop tests -f "tag:interop-gnutls" -f "tag:interop-$TYPE" -f "tag:interop-$COMPONENT" provision -h local execute -h tmt --interactive
     - if [[ $PATH != $CI_PROJECT_DIR/src:* ]]; then echo "Wrong PATH=$PATH"; false; fi
 
 fedora-legacy/build:
@@ -459,24 +453,6 @@ fedora-nettle/test:
   script:
     - PKG_CONFIG_PATH=${PWD}/nettle-git/$NETTLE_DIR/lib/pkgconfig LD_LIBRARY_PATH=${PWD}/nettle-git/$NETTLE_DIR/lib make -j$CHECKJOBS check
 
-# fedora-nettle-minigmp/build:
-#   extends:
-#     - .fedora-nettle/build
-#   variables:
-#     NETTLE_CONFIGURE_ARGS: "--enable-mini-gmp"
-
-# fedora-nettle-minigmp/test:
-#   extends:
-#     - .fedora-nettle/test
-#   dependencies:
-#     - fedora-nettle-minigmp/build
-#   needs:
-#     - fedora-nettle-minigmp/build
-#   script:
-#     # prolong timeout a bit as minigmp build is slow
-#     - PKG_CONFIG_PATH=${PWD}/nettle-git/$NETTLE_DIR/lib64/pkgconfig LD_LIBRARY_PATH=${PWD}/nettle-git/$NETTLE_DIR/lib64 GNUTLS_TEST_TIMEOUT=600000 make -j$CHECKJOBS check
-#   timeout: 3h
-
 fedora-threadsan/build:
   extends:
     - .build
@@ -519,6 +495,11 @@ fedora-static-analyzers/build:
     - make -j$BUILDJOBS -C src/gl
     - scan-build --status-bugs -o scan-build-lib make -j$BUILDJOBS -C src
   #TODO originally, after_script was set to "/bin/true".. is there a reason not to create the cache?
+  artifacts:
+    expire_in: 1 week
+    when: on_failure
+    paths:
+      - scan-build-lib
 
 # FIXME: we disable this, as cppcheck currently hangs at the usage of
 # Gnulib's <intprops.h>: <https://trac.cppcheck.net/ticket/10192>.
@@ -536,7 +517,7 @@ fedora-static-analyzers/build:
 #       - cache/cppcheck
 #   script:
 #     - mkdir -p cache/cppcheck
-#     - cppcheck --cppcheck-build-dir=cache/cppcheck --force -q -Ilib/includes -Igl/ -Ilib/ -I. --error-exitcode=1 lib/ -i lib/unistring -i lib/minitasn1 -i lib/nettle/backport -i lib/nettle/ecc -j2 $CPPCHECK_OPTIONS
+#     - cppcheck --cppcheck-build-dir=cache/cppcheck --force -q -Ilib/includes -Igl/ -Ilib/ -I. --error-exitcode=1 lib/ -i lib/unistring -i lib/nettle/backport -i lib/nettle/ecc -j2 $CPPCHECK_OPTIONS
 #     - cppcheck --cppcheck-build-dir=cache/cppcheck --force -q -Ilib/includes -Igl/ -Ilibdane/ -I. --error-exitcode=1 libdane/ -j2 $CPPCHECK_OPTIONS
 #   timeout: 3h
 
@@ -584,7 +565,6 @@ fedora-cross/bootstrap:
   extends:
     - .bootstrap
     - .fedora-cross
-  when: manual
 
 .fedora-cross/build:
   extends:
@@ -621,7 +601,6 @@ fedora-cross/aarch64-linux-gnu/build: # name is important, see .fedora-cross/bui
     - .fedora-cross
   needs:
     - fedora-cross/bootstrap
-  when: manual
 
 fedora-cross/aarch64-linux-gnu/test:
   extends:
@@ -640,7 +619,6 @@ fedora-cross/ppc64le-linux-gnu/build: # name is important, see .fedora-cross/bui
     - .fedora-cross
   needs:
     - fedora-cross/bootstrap
-  when: manual
 
 fedora-cross/ppc64le-linux-gnu/test:
   extends:
@@ -659,7 +637,6 @@ fedora-cross/s390x-linux-gnu/build: # name is important, see .fedora-cross/build
     - .fedora-cross
   needs:
     - fedora-cross/bootstrap
-  when: manual
 
 fedora-cross/s390x-linux-gnu/test:
   extends:
@@ -690,7 +667,6 @@ fedora-i686/build:
     - setarch i686 -- make -j$BUILDJOBS
     # build tests, but don't execute them
     - setarch i686 -- make -j$BUILDJOBS -C tests check TESTS=""
-  when: manual
 
 fedora-i686/test:
   extends:
@@ -854,3 +830,138 @@ mingw32/archive:
   needs: # archive only if tests successful
     - mingw32/build
     - mingw32/test
+
+release-ready:  # extra release readiness checks. follows fedora/build flags
+  extends:
+    - .test
+    - .fedora
+  dependencies:
+    - fedora/build
+  needs:
+    - fedora/build
+  script:
+    - |
+      # fail if anything but comments remains below the temp suppressions marker
+      MARKER='should be removed in the new release'
+      if sed -n "/$MARKER/,\$p" devel/libgnutls.abignore | grep '^\s*[^\s#]'
+      then
+        echo "devel/libgnutls.abignore still contains suppressions" \
+             "to remove before release (see devel/release-steps.md)"
+        exit 1
+      fi
+    - make symbol-check abi-check-latest abi-check
+    # the top NEWS version header must be Version x.y.z (released YYYY-MM-DD),
+    # and the release date must be recent
+    - devel/check-news
+  when: manual  # passes only once after abi-dump is updated (release-steps.md)
+  allow_failure: true
+
+.release-tarball:  # see devel/nix
+  image: nixos/nix:latest
+  variables:
+    NIX_CONFIG: "experimental-features = nix-command flakes"
+    GIT_DEPTH: 0  # bootstrap needs full history for AUTHORS
+    GIT_SUBMODULE_DEPTH: 1  # we shouldn't need history on submodules
+    GIT_SUBMODULE_STRATEGY: normal  # we shouldn't need the nested submodules
+  # no ccache/timestamp bookkeeping (the default scripts need tools the
+  # nixos/nix image doesn't have)
+  before_script: []
+  after_script: []
+  when: manual
+
+.build-release-tarball:
+  extends:
+    - .release-tarball
+  stage: build
+  needs: []
+  # the two jobs produce differently-named copies of the same tarball; the
+  # archive job cross-compares them
+  artifacts:
+    name: "gnutls-release-tarball"
+    expire_in: 1 week
+    paths:
+      - "release-tarball-[ab].tar.xz"
+      - "release-tarball-[ab].closure"
+
+release-tarball/test-docs:  # build pdf/epub/html, mirrors the web-pages `pages` job
+  extends: .release-tarball
+  stage: test
+  needs:
+    - release-tarball/build-a
+  script:
+    - nix-store --import < release-tarball-a.closure
+    - rm release-tarball-a.closure release-tarball-a.tar.xz
+    - nix build "path:$CI_PROJECT_DIR?dir=devel/nix#docs"
+
+release-tarball/build-a:
+  extends: .build-release-tarball
+  script:
+    - p=$(nix build -L "path:$CI_PROJECT_DIR?dir=devel/nix#release-tarball" --print-out-paths --no-link)
+    - cp "$p" release-tarball-a.tar.xz
+    - nix-store --export "$p" > release-tarball-a.closure
+
+release-tarball/build-b:
+  extends: .build-release-tarball
+  script:
+    - p=$(nix build -L "path:$CI_PROJECT_DIR?dir=devel/nix#release-tarball" --print-out-paths --no-link)
+    - cp "$p" release-tarball-b.tar.xz
+    - nix-store --export "$p" > release-tarball-b.closure
+
+release-tarball/test-minimal:
+  extends: .release-tarball
+  stage: test
+  needs:
+    - release-tarball/build-a
+  script:
+    - nix-store --import < release-tarball-a.closure
+    - rm release-tarball-a.closure release-tarball-a.tar.xz
+    - nix build "path:$CI_PROJECT_DIR?dir=devel/nix#minimal"
+
+release-tarball/test-revdeps:
+  extends: .release-tarball
+  stage: test
+  needs:
+    - release-tarball/build-b
+  script:
+    - nix-store --import < release-tarball-b.closure
+    - rm release-tarball-b.closure release-tarball-b.tar.xz
+    - nix build "path:$CI_PROJECT_DIR?dir=devel/nix#nixpkgs-like" "path:$CI_PROJECT_DIR?dir=devel/nix#revdeps"
+
+release-tarball/archive:
+  extends: .release-tarball
+  stage: archive
+  needs:
+    - job: release-tarball/build-a
+      artifacts: true
+    - job: release-tarball/build-b
+      artifacts: true
+  script:
+    - version=$(grep -m1 -F 'AC_INIT([GnuTLS],' configure.ac | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
+    - test "$(sha256sum < release-tarball-a.tar.xz)" = "$(sha256sum < release-tarball-b.tar.xz)"
+    - |
+      if test -n "$CI_COMMIT_TAG"; then
+        name="gnutls-$version"
+      else
+        base=$(git describe --tags --abbrev=0)
+        count=$(git rev-list --count "${base}..HEAD")
+        name="gnutls-${base}+${count}-${CI_COMMIT_SHORT_SHA}"
+      fi
+    - mv release-tarball-a.tar.xz "$name.tar.xz"
+    - rm release-tarball-b.tar.xz
+    # diff with newest already-released tarball of the same minor version
+    - minor=${version%.*}
+    - baseurl=https://gnupg.org/ftp/gcrypt/gnutls/v$minor
+    - listing=$(curl -fsSL "$baseurl/")
+    - tarballs=$(grep -oE "gnutls-${version%.*}\.[0-9]+\.tar\.xz" <<<"$listing")
+    - prev=$(sort -Vu <<<"$tarballs" | tail -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+') || exit 0
+    - curl -fsSL -o "prev-$prev.tar.xz" "$baseurl/gnutls-$prev.tar.xz"
+    - mkdir "gnutls-$CI_COMMIT_SHORT_SHA"
+    - nix shell nixpkgs#xz -c sh -c "tar xJf prev-$prev.tar.xz && tar xJf $name.tar.xz --strip-components=1 -C gnutls-$CI_COMMIT_SHORT_SHA"
+    - nix shell nixpkgs#diffutils -c sh -c "diff -ruN gnutls-$prev gnutls-$CI_COMMIT_SHORT_SHA > gnutls-$prev-to-$CI_COMMIT_SHORT_SHA.patch || true"
+    - rm "prev-$prev.tar.xz"
+  artifacts:
+    name: "gnutls-release-tarball"
+    expire_in: 1 week
+    paths:
+      - "gnutls-*.tar.xz"
+      - "gnutls-*-to-*.patch"

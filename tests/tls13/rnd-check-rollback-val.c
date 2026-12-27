@@ -139,7 +139,7 @@ retry:
 	if (srandom.size != 32)
 		fail("unexpected random size\n");
 
-	if (memcmp(&srandom.data[32 - 8], RND.data, 8) != 0) {
+	if (!memeq(&srandom.data[32 - 8], RND.data, 8)) {
 		unsigned i;
 		printf("expected: ");
 		for (i = 0; i < 8; i++)
@@ -268,6 +268,9 @@ static void ch_handler(int sig)
 
 void doit(void)
 {
+#if defined(TLS11) && !defined(ENABLE_TLS1_1)
+	exit(77);
+#endif
 	int fd[2];
 	int ret;
 	pid_t child;

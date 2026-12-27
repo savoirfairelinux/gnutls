@@ -240,7 +240,7 @@ static void server(int fd, const char *protocol1, const char *protocol2)
 	}
 
 	if (selected.size != strlen(protocol1) ||
-	    memcmp(selected.data, protocol1, selected.size) != 0) {
+	    !memeq(selected.data, protocol1, selected.size)) {
 		fail("did not select the expected protocol (selected %.*s, expected %s)\n",
 		     selected.size, selected.data, protocol1);
 		exit(1);
@@ -297,9 +297,13 @@ static void start(const char *p1, const char *p2)
 
 void doit(void)
 {
+#ifdef ENABLE_TLS1_1
 	start("h2", "http/1.1");
 	start("spdy/2", "spdy/3");
 	start("spdy/3", "spdy/2");
+#else
+	exit(77);
+#endif
 }
 
 #endif /* _WIN32 */

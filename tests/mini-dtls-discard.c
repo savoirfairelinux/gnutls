@@ -228,7 +228,7 @@ static void server(int fd, const char *prio)
 		ret = gnutls_record_recv(session, buffer, sizeof(buffer));
 	} while (ret == GNUTLS_E_AGAIN || ret == GNUTLS_E_INTERRUPTED);
 
-	if (ret != TXT2_SIZE || memcmp(buffer, TXT2, TXT2_SIZE) != 0) {
+	if (ret != TXT2_SIZE || !memeq(buffer, TXT2, TXT2_SIZE)) {
 		fail("didn't receive the expected data!\n");
 		terminate();
 	}
@@ -292,8 +292,12 @@ static void start(const char *prio)
 
 void doit(void)
 {
+#ifdef ENABLE_TLS1_1
 	start("NONE:+VERS-DTLS1.0:+CIPHER-ALL:+MAC-ALL:+SIGN-ALL:+COMP-ALL:+ANON-ECDH:+CURVE-ALL");
 	start("NONE:+VERS-DTLS1.2:+CIPHER-ALL:+MAC-ALL:+SIGN-ALL:+COMP-ALL:+ANON-ECDH:+CURVE-ALL");
+#else
+	exit(77);
+#endif
 }
 
 #endif /* _WIN32 */

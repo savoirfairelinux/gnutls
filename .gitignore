@@ -226,9 +226,6 @@ lib/libgnutls-xssl.la
 lib/libgnutlsxx.la
 lib/Makefile
 lib/Makefile.in
-lib/minitasn1/libminitasn1.la
-lib/minitasn1/Makefile
-lib/minitasn1/Makefile.in
 lib/nettle/libcrypto.la
 lib/nettle/backport
 lib/nettle/ecc
@@ -265,6 +262,7 @@ Makefile.user
 *.o
 *.out
 *.plist
+result
 src/benchmark
 src/benchmark-cipher
 src/benchmark-tls
@@ -469,6 +467,7 @@ tests/libpkcs11mock1.la
 tests/libpkcs11mock2.la
 tests/libpkcs11mock3.la
 tests/libpkcs11mock4.la
+tests/libpkcs11mock5.la
 tests/libutils.la
 tests/long-session-id
 tests/mini
@@ -535,6 +534,7 @@ tests/missingissuer
 tests/missingissuer_aia
 tests/moredn
 tests/mpi
+tests/mr
 tests/multi-alerts
 tests/naked-alerts
 tests/name-constraints
@@ -692,6 +692,7 @@ tests/rsa-psk
 tests/rsa-psk-cb
 tests/rsa-rsa-oaep
 tests/rsa-rsa-pss
+tests/rsa-validate
 tests/rsaes-pkcs1-v1_5
 tests/safe-renegotiation/Makefile
 tests/safe-renegotiation/Makefile.in

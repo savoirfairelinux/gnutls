@@ -24,6 +24,7 @@ AM_DISTCHECK_CONFIGURE_FLAGS = \
 	--enable-doc \
 	--enable-gtk-doc \
 	--enable-libdane \
+	--enable-hpke \
 	--disable-valgrind-tests
 
 SUBDIRS = gl lib extra
@@ -183,10 +184,6 @@ files-update:
 	@echo "******************************************************************************************"
 
 dist-hook:
-	if test -d "$(top_srcdir)/devel";then \
-		$(MAKE) -C $(top_srcdir) symbol-check && \
-		$(MAKE) -C $(top_srcdir) abi-check-latest; \
-	fi
 	$(MAKE) -C doc/ compare-makefile
 	$(MAKE) -C doc/ compare-exported
 	$(MAKE) -C doc/manpages compare-makefile
@@ -195,7 +192,18 @@ dist-hook:
 	touch -c $(distdir)/doc/*.html $(distdir)/doc/*.pdf $(distdir)/doc/*.info
 
 distcheck-hook:
-	@test -d "$(top_srcdir)/po/.reference" || { echo "PO files are not downloaded; run ./bootstrap without --skip-po"; exit 1; }
+	@test -s "$(distdir)/po/gnutls.pot" \
+	  || { echo "po/gnutls.pot is empty or missing"; exit 1; }
+	@test -s "$(distdir)/po/LINGUAS" \
+	  || { echo "po/LINGUAS is empty or missing"; exit 1; }
+	@for lang in $$(cat "$(distdir)/po/LINGUAS"); do \
+	  test -s "$(distdir)/po/$$lang.po" \
+	    || { echo "po/$$lang.po is missing"; exit 1; }; \
+	done
+	if test -d "$(top_srcdir)/devel"; then \
+		$(MAKE) -C $(top_srcdir) symbol-check && \
+		$(MAKE) -C $(top_srcdir) abi-check-latest; \
+	fi
 
 .PHONY: abi-check abi-dump-versioned abi-dump-latest pic-check symbol-check local-code-coverage-output files-update AUTHORS
 

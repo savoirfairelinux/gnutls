@@ -65,7 +65,7 @@ struct gnutls_pkcs11_provider_st {
 	char *module_name;
 	unsigned active;
 	unsigned trusted; /* in the sense of p11-kit trusted:
-				 * it can be used for verification */
+			   * it can be used for verification */
 	struct ck_info info;
 	struct ck_c_initialize_args init_args;
 };
@@ -277,7 +277,7 @@ static int pkcs11_provider_init(struct gnutls_pkcs11_provider_st *provider,
 	struct ck_c_initialize_args args;
 	const void *reserved = NULL;
 	ck_rv_t rv;
-	char *p;
+	const char *p;
 
 	_gnutls_debug_log("p11: Initializing module: %s\n", module_name);
 
@@ -356,7 +356,7 @@ static int pkcs11_provider_add(const struct gnutls_pkcs11_provider_st *provider)
 	for (i = 0; i < active_providers; i++) {
 		/* already loaded, skip the rest */
 		if (provider->module == providers[i].module ||
-		    memcmp(&info, &providers[i].info, sizeof(info)) == 0) {
+		    memeq(&info, &providers[i].info, sizeof(info))) {
 			_gnutls_debug_log("p11: module %s is already loaded.\n",
 					  provider->module_name);
 			return GNUTLS_E_INT_RET_0;
@@ -379,7 +379,7 @@ static int pkcs11_provider_add(const struct gnutls_pkcs11_provider_st *provider)
  *
  * The output value of the callback will be returned if it is
  * a negative one (indicating failure).
-*/
+ */
 int _gnutls_pkcs11_check_init(init_level_t req_level, void *priv,
 			      pkcs11_reinit_function cb)
 {
@@ -1464,7 +1464,7 @@ int gnutls_pkcs11_obj_export3(gnutls_pkcs11_obj_t obj,
 		}
 	case GNUTLS_PKCS11_OBJ_PUBKEY: {
 		/* that approach allows to return a public key even if
-			 * CKA_VALUE is not set */
+		 * CKA_VALUE is not set */
 		gnutls_pubkey_t pubkey;
 
 		ret = gnutls_pubkey_init(&pubkey);
@@ -2027,15 +2027,14 @@ static int pkcs11_read_privkey_type(struct ck_function_list *module,
 				    ck_key_type_t key_type,
 				    gnutls_pkcs11_obj_t pobj)
 {
-	struct ck_attribute a[2];
+	struct ck_attribute a[1];
 	uint8_t *tmp1;
-	uint8_t *tmp2 = NULL;
-	size_t tmp1_size, tmp2_size;
+	size_t tmp1_size;
 	int ret;
 	ck_rv_t rv;
 
 	pobj->pk_algorithm = GNUTLS_PK_UNKNOWN;
-	tmp1_size = tmp2_size = MAX_PK_PARAM_SIZE;
+	tmp1_size = MAX_PK_PARAM_SIZE;
 	tmp1 = gnutls_calloc(1, tmp1_size);
 	if (tmp1 == NULL)
 		return gnutls_assert_val(GNUTLS_E_MEMORY_ERROR);
@@ -2060,64 +2059,23 @@ static int pkcs11_read_privkey_type(struct ck_function_list *module,
 		}
 		break;
 	case CKK_DSA:
-		tmp2 = gnutls_calloc(1, tmp2_size);
-		if (tmp2 == NULL) {
-			ret = gnutls_assert_val(GNUTLS_E_MEMORY_ERROR);
-			goto cleanup;
-		}
-
+		// Only CKA_PRIME is needed for DSA because its bit length represents the key size.
 		a[0].type = CKA_PRIME;
 		a[0].value = tmp1;
 		a[0].value_len = tmp1_size;
-		a[1].type = CKA_SUBPRIME;
-		a[1].value = tmp2;
-		a[1].value_len = tmp2_size;
 
-		if ((rv = pkcs11_get_attribute_value(module, pks, ctx, a, 2)) ==
+		if ((rv = pkcs11_get_attribute_value(module, pks, ctx, a, 1)) !=
 		    CKR_OK) {
-			if ((ret = _gnutls_set_datum(&pobj->privkey_type[0],
-						     a[0].value,
-						     a[0].value_len)) < 0 ||
-			    (ret = _gnutls_set_datum(&pobj->privkey_type[1],
-						     a[1].value,
-						     a[1].value_len)) < 0) {
-				gnutls_assert();
-				_gnutls_free_datum(&pobj->privkey_type[1]);
-				_gnutls_free_datum(&pobj->privkey_type[0]);
-				goto cleanup;
-			}
-
-			pobj->privkey_size = 2;
-		} else {
 			gnutls_assert();
 			ret = pkcs11_rv_to_err(rv);
 			goto cleanup;
 		}
 
-		a[0].type = CKA_BASE;
-		a[0].value = tmp1;
-		a[0].value_len = tmp1_size;
-		a[1].type = CKA_VALUE;
-		a[1].value = tmp2;
-		a[1].value_len = tmp2_size;
+		pobj->privkey_type[0].data = a[0].value;
+		pobj->privkey_type[0].size = a[0].value_len;
 
-		if ((rv = pkcs11_get_attribute_value(module, pks, ctx, a, 2)) ==
-		    CKR_OK) {
-			pobj->privkey_type[2].data = a[0].value;
-			pobj->privkey_type[2].size = a[0].value_len;
-
-			pobj->privkey_type[3].data = a[1].value;
-			pobj->privkey_type[3].size = a[1].value_len;
-
-			pobj->privkey_size = 4;
-			pobj->pk_algorithm = GNUTLS_PK_DSA;
-		} else {
-			gnutls_assert();
-			_gnutls_free_datum(&pobj->privkey_type[1]);
-			_gnutls_free_datum(&pobj->privkey_type[0]);
-			ret = pkcs11_rv_to_err(rv);
-			goto cleanup;
-		}
+		pobj->privkey_size = 1;
+		pobj->pk_algorithm = GNUTLS_PK_DSA;
 		break;
 	case CKK_ECDSA:
 		a[0].type = CKA_EC_PARAMS;
@@ -2186,7 +2144,6 @@ static int pkcs11_read_privkey_type(struct ck_function_list *module,
 
 cleanup:
 	gnutls_free(tmp1);
-	gnutls_free(tmp2);
 
 	return ret;
 }
@@ -3549,8 +3506,8 @@ static int find_multi_objs_cb(struct ck_function_list *module,
 		if (find_data->flags & GNUTLS_PKCS11_OBJ_FLAG_WITH_PRIVKEY)
 			for (i = 0; i < plist.key_ids_size; ++i)
 				if (plist.key_ids[i].length != id.size ||
-				    memcmp(plist.key_ids[i].data, id.data,
-					   id.size) != 0)
+				    !memeq(plist.key_ids[i].data, id.data,
+					   id.size))
 					continue;
 
 		ret = gnutls_pkcs11_obj_init(
@@ -4273,7 +4230,7 @@ static enum distrust_purpose distrust_purpose_from_oid(const char *oid)
 	size_t i;
 
 	for (i = 0; i < sizeof(map) / sizeof(map[0]); i++) {
-		if (strcmp(map[i].oid, oid) == 0) {
+		if (streq(map[i].oid, oid)) {
 			return map[i].purpose;
 		}
 	}
@@ -4342,7 +4299,7 @@ static int find_cert_cb(struct ck_function_list *module,
 
 	/* the DISTRUSTED flag is p11-kit module specific */
 	if (priv->flags & GNUTLS_PKCS11_OBJ_FLAG_RETRIEVE_DISTRUSTED) {
-		if (memcmp(lib_info->manufacturer_id, "PKCS#11 Kit", 11) != 0) {
+		if (!memeq(lib_info->manufacturer_id, "PKCS#11 Kit", 11)) {
 			gnutls_assert();
 			return GNUTLS_E_REQUESTED_DATA_NOT_AVAILABLE;
 		}
@@ -5204,31 +5161,7 @@ int gnutls_pkcs11_obj_get_pk_algorithm(gnutls_pkcs11_obj_t obj,
 			goto dsa_cleanup;
 		}
 
-		if (_gnutls_mpi_init_scan_nz(&temp_params.params[DSA_Q],
-					     obj->privkey_type[1].data,
-					     obj->privkey_type[1].size)) {
-			gnutls_assert();
-			ret = GNUTLS_E_MPI_SCAN_FAILED;
-			goto dsa_cleanup;
-		}
-
-		if (_gnutls_mpi_init_scan_nz(&temp_params.params[DSA_G],
-					     obj->privkey_type[2].data,
-					     obj->privkey_type[2].size)) {
-			gnutls_assert();
-			ret = GNUTLS_E_MPI_SCAN_FAILED;
-			goto dsa_cleanup;
-		}
-
-		if (_gnutls_mpi_init_scan_nz(&temp_params.params[DSA_Y],
-					     obj->privkey_type[3].data,
-					     obj->privkey_type[3].size)) {
-			gnutls_assert();
-			ret = GNUTLS_E_MPI_SCAN_FAILED;
-			goto dsa_cleanup;
-		}
-
-		temp_params.params_nr = DSA_PUBLIC_PARAMS;
+		temp_params.params_nr = 1;
 		temp_params.algo = GNUTLS_PK_DSA;
 		*bits = pubkey_to_bits(&temp_params);
 		ret = pk;

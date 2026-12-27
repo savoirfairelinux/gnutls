@@ -29,10 +29,6 @@ if ENABLE_PKCS11
 SUBDIRS += pkcs11
 endif
 
-if ENABLE_MINITASN1
-SUBDIRS += minitasn1
-endif
-
 localedir = $(datadir)/locale
 
 include $(top_srcdir)/lib/common.mk
@@ -58,10 +54,6 @@ SUBDIRS += unistring
 AM_CPPFLAGS += -I$(srcdir)/unistring/ -I$(builddir)/unistring/
 endif
 
-if ENABLE_MINITASN1
-AM_CPPFLAGS += -I$(srcdir)/minitasn1
-endif
-
 # Pkg-config script.
 pkgconfigdir = $(libdir)/pkgconfig
 pkgconfig_DATA = gnutls.pc
@@ -84,7 +76,7 @@ COBJECTS = range.c record.c compress.c debug.c cipher.c gthreads.h handshake-tls
 	str.c str-unicode.c str-idna.c state.c cert-cred-x509.c file.c supplemental.c	\
 	random.c crypto-api.c crypto-api.h privkey.c pcert.c pubkey.c locks.c dtls.c \
 	system_override.c crypto-backend.c verify-tofu.c pin.c tpm.c fips.c	\
-	safe-memfuncs.c atfork.c atfork.h randomart.c name_val_array.h \
+	safe-memfuncs.c atfork.c atfork.h randomart.c \
 	system-keys.h urls.c urls.h prf.c auto-verify.c dh-session.c \
 	cert-session.c handshake-checks.c dtls-sw.c dh-primes.c openpgp_compat.c \
 	crypto-selftests.c crypto-selftests-pk.c secrets.c extv.c extv.h \
@@ -291,11 +283,7 @@ else
 libgnutls_la_LDFLAGS += -export-symbols-regex '^(gnutls|_gnutls).*'
 endif
 
-if ENABLE_MINITASN1
-libgnutls_la_LIBADD += minitasn1/libminitasn1.la
-else
 thirdparty_libadd += $(LIBTASN1_LIBS)
-endif
 
 if ENABLE_NETTLE
 thirdparty_libadd += $(HOGWEED_LIBS) $(NETTLE_LIBS) $(GMP_LIBS)

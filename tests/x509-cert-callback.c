@@ -288,7 +288,7 @@ static void start(const char *prio)
 		gnutls_x509_crt_deinit(crt);
 
 		if (scert.size != mcert->size ||
-		    memcmp(scert.data, mcert->data, mcert->size) != 0) {
+		    !memeq(scert.data, mcert->data, mcert->size)) {
 			fail("gnutls_certificate_get_ours output doesn't match cert\n");
 			exit(1);
 		}
@@ -325,7 +325,7 @@ static void start(const char *prio)
 		gnutls_x509_crt_deinit(crt);
 
 		if (ccert.size != mcert->size ||
-		    memcmp(ccert.data, mcert->data, mcert->size) != 0) {
+		    !memeq(ccert.data, mcert->data, mcert->size)) {
 			fail("gnutls_certificate_get_ours output doesn't match cert\n");
 			exit(1);
 		}
@@ -434,8 +434,12 @@ static void start(const char *prio)
 
 void doit(void)
 {
+#ifdef ENABLE_TLS1_1
 	start("NORMAL:-VERS-TLS-ALL:+VERS-TLS1.3");
 	start("NORMAL:-VERS-TLS-ALL:+VERS-TLS1.2");
 	start("NORMAL:-VERS-TLS-ALL:+VERS-TLS1.1");
 	start("NORMAL");
+#else
+	exit(77);
+#endif
 }

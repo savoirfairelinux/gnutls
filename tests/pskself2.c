@@ -139,7 +139,7 @@ static void client(int sd, const char *prio, bool exp_hint, bool rsa)
 	/* check the hint */
 	if (exp_hint) {
 		hint = gnutls_psk_client_get_hint(session);
-		if (hint == NULL || strcmp(hint, "hint") != 0) {
+		if (hint == NULL || !streq(hint, "hint")) {
 			fail("client: hint is not the expected: %s\n",
 			     gnutls_psk_client_get_hint(session));
 			goto end;
@@ -199,8 +199,7 @@ static int pskfunc(gnutls_session_t session, const gnutls_datum_t *username,
 		printf("psk: Got username with length %d\n", username->size);
 
 	/* verify callback received full 5-byte username (#1850) */
-	if (username->size != 5 ||
-	    memcmp(username->data, expected_user, 5) != 0)
+	if (username->size != 5 || !memeq(username->data, expected_user, 5))
 		fail("pskfunc: username mismatch: got %u bytes, expected 5\n",
 		     username->size);
 
@@ -272,7 +271,7 @@ static void server(int sd, const char *prio, bool rsa)
 			fail("server: Could not get PSK username\n");
 
 		if (psk_username.size != 5 ||
-		    memcmp(psk_username.data, expected_psk_username, 5))
+		    !memeq(psk_username.data, expected_psk_username, 5))
 			fail("server: Unexpected PSK username\n");
 
 		success("server: PSK username length: %d\n", psk_username.size);
