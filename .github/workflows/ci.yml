@@ -42,7 +42,7 @@ jobs:
           git submodule absorbgitdirs devel/libtasn1
           git -C devel/libtasn1 reset --hard
           git submodule update --init --depth=1 devel/libtasn1
-          git submodule update --init gnulib
+          git submodule update --init --depth=1 gnulib
 
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@v2
@@ -75,6 +75,7 @@ jobs:
 
       - name: Test hybrid TLS and ML-DSA
         if: matrix.pqc
+        timeout-minutes: 5
         shell: cmd
         run: |
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do call "%%i\Common7\Tools\VsDevCmd.bat" -arch=amd64 -host_arch=amd64
