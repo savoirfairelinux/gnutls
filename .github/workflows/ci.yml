@@ -59,11 +59,26 @@ jobs:
         run: |
           powershell -ExecutionPolicy Bypass -File SMP\download_deps.ps1
 
+      - name: Restore vcpkg binary cache
+        if: matrix.pqc
+        id: vcpkg-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/AppData/Local/vcpkg/archives
+          key: leancrypto-${{ runner.os }}-${{ env.ImageVersion }}-${{ hashFiles('SMP/vcpkg-ports/leancrypto/*') }}
+
       - name: Install Leancrypto from the vcpkg overlay
         if: matrix.pqc
         shell: cmd
         run: |
           "%VCPKG_INSTALLATION_ROOT%\vcpkg.exe" install leancrypto:x64-windows-static-md --overlay-ports=SMP\vcpkg-ports --x-install-root="%RUNNER_TEMP%\vcpkg-installed"
+
+      - name: Save vcpkg binary cache
+        if: matrix.pqc && steps.vcpkg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/AppData/Local/vcpkg/archives
+          key: ${{ steps.vcpkg-cache.outputs.cache-primary-key }}
 
       - name: Build libgnutls
         shell: cmd
