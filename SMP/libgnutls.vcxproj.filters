@@ -600,8 +600,8 @@
     <ClInclude Include="..\lib\profiles.h">
       <Filter>Header Files\lib</Filter>
     </ClInclude>
-    <ClInclude Include="..\lib\name_val_array.h">
-      <Filter>Header Files\lib</Filter>
+    <ClInclude Include="..\lib\nettle\int\mr.h">
+      <Filter>Header Files\lib\nettle\int</Filter>
     </ClInclude>
     <ClInclude Include="..\lib\inih\ini.h">
       <Filter>Header Files\lib\inih</Filter>
@@ -1178,10 +1178,16 @@
     <ClCompile Include="..\lib\nettle\int\dsa-validate.c">
       <Filter>Source Files\lib\nettle\int</Filter>
     </ClCompile>
+    <ClCompile Include="..\lib\nettle\int\mr.c">
+      <Filter>Source Files\lib\nettle\int</Filter>
+    </ClCompile>
     <ClCompile Include="..\lib\nettle\int\provable-prime.c">
       <Filter>Source Files\lib\nettle\int</Filter>
     </ClCompile>
     <ClCompile Include="..\lib\nettle\int\rsa-keygen-fips186.c">
+      <Filter>Source Files\lib\nettle\int</Filter>
+    </ClCompile>
+    <ClCompile Include="..\lib\nettle\int\rsa-validate.c">
       <Filter>Source Files\lib\nettle\int</Filter>
     </ClCompile>
     <ClCompile Include="..\lib\x509\ip.c">

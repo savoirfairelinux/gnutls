@@ -124,6 +124,9 @@
 /* enable SSL3.0 support */
 #define ENABLE_SSL3 1
 
+/* enable TLS1.0/TLS1.1/DTLS1.0 support */
+#define ENABLE_TLS1_1 1
+
 /* enable TPM2 support */
 /* #undef ENABLE_TPM2 */
 
@@ -2164,6 +2167,8 @@ _GL_UNUSED_LABEL should be used with a trailing ;*/
 
 /* The __const__ attribute was added in gcc 2.95.*/
 #define _GL_ATTRIBUTE_CONST /* empty */
+
+#define _GL_ATTRIBUTE_COUNTED_BY(member) /* empty */
 
 /* The nodiscard attribute was added in gcc 3.4.*/
 #define _GL_ATTRIBUTE_NODISCARD /* empty */

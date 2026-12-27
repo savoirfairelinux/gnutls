@@ -27,6 +27,20 @@ Visual Studio solution and project files are located in the `SMP/` directory:
 - Run `SMP/project_get_dependencies.bat` to retrieve dependencies (nettle, gmp, zlib).
 - Refer to `SMP/readme.txt` for additional configuration options.
 
+### Post-quantum cryptography
+
+The x64 `ReleaseDLLStaticDeps` build can use Leancrypto for hybrid ML-KEM TLS
+groups and ML-DSA signatures. From the repository root, with vcpkg and
+clang-cl installed:
+
+```bat
+vcpkg install leancrypto:x64-windows-static-md --overlay-ports=SMP\vcpkg-ports --x-install-root=vcpkg-installed
+msbuild SMP\libgnutls.sln /p:Configuration=ReleaseDLLStaticDeps /p:Platform=x64 /p:LeancryptoRoot="%CD%\vcpkg-installed\x64-windows-static-md"
+```
+
+Windows CI builds and runs the PQC smoke test against this DLL. Builds without
+`LeancryptoRoot` do not enable PQC.
+
 ## Issues & Contributing
 
 - For maintainers looking to bump to a newer GnuTLS release, see [MAINTAINERS.md](MAINTAINERS.md).

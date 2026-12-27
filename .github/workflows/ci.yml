@@ -19,6 +19,10 @@ jobs:
       matrix:
         platform: [x64, x86]
         configuration: [Release, ReleaseDLL, ReleaseDLLStaticDeps, Debug, DebugDLL]
+        include:
+          - platform: x64
+            configuration: ReleaseDLLStaticDeps
+            pqc: true
 
     steps:
       - name: Checkout repository
@@ -55,10 +59,34 @@ jobs:
         run: |
           powershell -ExecutionPolicy Bypass -File SMP\download_deps.ps1
 
-      - name: Build libgnutls
+      - name: Install Leancrypto from the vcpkg overlay
+        if: matrix.pqc
         shell: cmd
         run: |
+          "%VCPKG_INSTALLATION_ROOT%\vcpkg.exe" install leancrypto:x64-windows-static-md --overlay-ports=SMP\vcpkg-ports --x-install-root="%RUNNER_TEMP%\vcpkg-installed"
+
+      - name: Build libgnutls
+        shell: cmd
+        env:
+          WITH_PQC: ${{ matrix.pqc }}
+        run: |
+          if "%WITH_PQC%"=="true" set "LeancryptoRoot=%RUNNER_TEMP%\vcpkg-installed\x64-windows-static-md"
           msbuild SMP\libgnutls.sln /p:Configuration=${{ matrix.configuration }} /p:Platform=${{ matrix.platform }} /fl /flp:logfile=build.log;verbosity=normal /m /v:m
+
+      - name: Test hybrid TLS and ML-DSA
+        if: matrix.pqc
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do call "%%i\Common7\Tools\VsDevCmd.bat" -arch=amd64 -host_arch=amd64
+          if errorlevel 1 exit /b 1
+          cl /nologo /std:c11 /MD /I msvc\include SMP\pqc-smoke.c /Fe:pqc-smoke.exe /link msvc\lib\x64\gnutls.lib || exit /b 1
+          set "PATH=%CD%\msvc\bin\x64;%PATH%"
+          pqc-smoke.exe
+
+      - name: Include Leancrypto licensing notices
+        if: matrix.pqc
+        shell: cmd
+        run: copy /Y "%RUNNER_TEMP%\vcpkg-installed\x64-windows-static-md\share\leancrypto\copyright" "msvc\licenses\leancrypto.txt"
 
       - name: Print Build Errors on Failure
         if: failure()
@@ -86,4 +114,5 @@ jobs:
             msvc/bin/
             msvc/lib/
             msvc/include/
+            msvc/licenses/
           if-no-files-found: ignore

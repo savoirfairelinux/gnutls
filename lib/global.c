@@ -42,7 +42,11 @@
 #include "str.h"
 #include "global.h"
 #ifdef HAVE_LEANCRYPTO
+#ifdef _MSC_VER
+#include <leancrypto/lc_init.h>
+#else
 #include <leancrypto.h>
+#endif
 #endif
 
 #ifdef ENABLE_PKCS11
@@ -54,6 +58,7 @@
 /* Minimum library versions we accept. */
 #define GNUTLS_MIN_LIBTASN1_VERSION "0.3.4"
 
+#ifndef _MSC_VER
 #ifdef __sun
 #pragma fini(lib_deinit)
 #pragma init(lib_init)
@@ -75,6 +80,7 @@ inline static int _gnutls_global_init_skip(void)
 {
 	return 0;
 }
+#endif
 #endif
 
 /* created by asn1c */
@@ -553,8 +559,8 @@ const char *gnutls_check_version(const char *req_version)
 	return NULL;
 }
 
-CONSTRUCTOR_ATTRIBUTE(lib_init);
-static void lib_init(void)
+#ifndef _MSC_VER
+static void _CONSTRUCTOR lib_init(void)
 {
 	int ret;
 	const char *e;
@@ -586,8 +592,7 @@ static void lib_init(void)
 	}
 }
 
-DESTRUCTOR_ATTRIBUTE(lib_deinit);
-static void lib_deinit(void)
+static void _DESTRUCTOR lib_deinit(void)
 {
 	int ret;
 	const char *e;
@@ -613,6 +618,7 @@ static void lib_deinit(void)
 
 	_gnutls_global_deinit(1);
 }
+#endif
 
 static const struct gnutls_library_config_st _gnutls_library_config[] = {
 #ifdef FIPS_MODULE_NAME

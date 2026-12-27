@@ -112,7 +112,7 @@
     <ClInclude Include="..\lib\mbuffers.h" />
     <ClInclude Include="..\lib\mem.h" />
     <ClInclude Include="..\lib\mpi.h" />
-    <ClInclude Include="..\lib\name_val_array.h" />
+    <ClInclude Include="..\lib\nettle\int\mr.h" />
     <ClInclude Include="..\lib\nettle\int\dsa-compute-k.h" />
     <ClInclude Include="..\lib\nettle\int\dsa-fips.h" />
     <ClInclude Include="..\lib\nettle\int\ecdsa-compute-k.h" />
@@ -447,11 +447,13 @@
     <ClCompile Include="..\lib\nettle\init.c" />
     <ClCompile Include="..\lib\nettle\int\dsa-compute-k.c" />
     <ClCompile Include="..\lib\nettle\int\dsa-keygen-fips186.c" />
+    <ClCompile Include="..\lib\nettle\int\mr.c" />
     <ClCompile Include="..\lib\nettle\int\dsa-validate.c" />
     <ClCompile Include="..\lib\nettle\int\ecdsa-compute-k.c" />
     <ClCompile Include="..\lib\nettle\int\mpn-base256.c" />
     <ClCompile Include="..\lib\nettle\int\provable-prime.c" />
     <ClCompile Include="..\lib\nettle\int\rsa-keygen-fips186.c" />
+    <ClCompile Include="..\lib\nettle\int\rsa-validate.c" />
     <ClCompile Include="..\lib\nettle\int\rsa-pad.c" />
     <ClCompile Include="..\lib\nettle\int\tls1-prf.c" />
     <ClCompile Include="..\lib\nettle\gost\magma.c" />

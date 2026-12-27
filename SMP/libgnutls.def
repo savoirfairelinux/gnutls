@@ -317,6 +317,8 @@ gnutls_hpke_deinit
 gnutls_hpke_derive_keypair
 gnutls_hpke_encap
 gnutls_hpke_export
+gnutls_hpke_export_pubkey
+gnutls_hpke_import_pubkey
 gnutls_hpke_init
 gnutls_hpke_open
 gnutls_hpke_seal
@@ -653,6 +655,7 @@ gnutls_pubkey_export_ecc_raw
 gnutls_pubkey_export_ecc_raw2
 gnutls_pubkey_export_ecc_x962
 gnutls_pubkey_export_gost_raw2
+gnutls_pubkey_export_mldsa_raw
 gnutls_pubkey_export_rsa_raw
 gnutls_pubkey_export_rsa_raw2
 gnutls_pubkey_get_key_id
@@ -667,6 +670,7 @@ gnutls_pubkey_import_dsa_raw
 gnutls_pubkey_import_ecc_raw
 gnutls_pubkey_import_ecc_x962
 gnutls_pubkey_import_gost_raw
+gnutls_pubkey_import_mldsa_raw
 gnutls_pubkey_import_openpgp
 gnutls_pubkey_import_openpgp_raw
 gnutls_pubkey_import_privkey

@@ -1,0 +1,13 @@
+{
+  "name": "leancrypto",
+  "version": "1.9.1",
+  "description": "Lean cryptographic library with ML-KEM and ML-DSA",
+  "homepage": "https://leancrypto.org/",
+  "supports": "windows & x64 & static & !uwp",
+  "dependencies": [
+    {
+      "name": "vcpkg-tool-meson",
+      "host": true
+    }
+  ]
+}

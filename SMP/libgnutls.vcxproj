@@ -537,6 +537,19 @@ del /f /q "$(OutDir)licenses\gnutls.txt"
       <PreprocessorDefinitions>__NASM_VERSION_ID__=0x02030000;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </YASM>
   </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(LeancryptoRoot)' != '' and '$(Configuration)|$(Platform)' == 'ReleaseDLLStaticDeps|x64'">
+    <ClCompile>
+      <PreprocessorDefinitions>HAVE_LEANCRYPTO=1;HAVE_LC_DILITHIUM_PK_FROM_SK=1;_SSIZE_T;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(LeancryptoRoot)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>$(LeancryptoRoot)\lib\leancrypto.lib;Bcrypt.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <Target Name="ValidateLeancryptoConfiguration" BeforeTargets="PrepareForBuild" Condition="'$(LeancryptoRoot)' != ''">
+    <Error Condition="'$(Configuration)|$(Platform)' != 'ReleaseDLLStaticDeps|x64'" Text="LeancryptoRoot is supported only for ReleaseDLLStaticDeps|x64." />
+    <Error Condition="!Exists('$(LeancryptoRoot)\lib\leancrypto.lib')" Text="LeancryptoRoot must point to a static Leancrypto installation." />
+  </Target>
   <ImportGroup Label="ExtensionTargets">
     <Import Project="$(VCTargetsPath)\BuildCustomizations\yasm.targets" />
   </ImportGroup>

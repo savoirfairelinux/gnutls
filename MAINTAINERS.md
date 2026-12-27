@@ -32,6 +32,9 @@ git merge --no-commit <TAG>
 
 ### Resolving Submodule Conflicts
 
+Keep the `devel/libtasn1` gitlink and its `.gitmodules` entry: upstream stopped
+vendoring it in 3.8.14, but the MSVC projects still compile it directly.
+
 If submodules like `gnulib` or `tests/suite/tls-interoperability` have conflict markers in git, resolve them by taking the upstream commit reference:
 
 ```bash
@@ -121,6 +124,6 @@ git diff <NEW_TAG>..HEAD -- lib/ tests/ gnulib > SMP/SMP.patch
    git add SMP/
    git commit -m "project: Update for X.Y.Z merge"
    ```
-2. Push to GitHub and verify that the GitHub Actions CI workflow ([.github/workflows/ci.yml](.github/workflows/ci.yml)) passes across all configurations (Release/Debug, static/DLL, x64/Win32).
+2. Push to GitHub and verify that the GitHub Actions CI workflow ([.github/workflows/ci.yml](.github/workflows/ci.yml)) passes across all configurations (Release/Debug, static/DLL, x64/Win32). The x64 `ReleaseDLLStaticDeps` job builds the pinned Leancrypto overlay and fails unless the resulting DLL negotiates the required hybrid TLS groups and signs and verifies with all three ML-DSA variants.
 3. Create a release tag on GitHub (e.g. `X.Y.Z` or `vX.Y.Z`).
 4. Update the vcpkg port in the corresponding vcpkg registry/overlay with the new version and commit SHA.
