@@ -2122,6 +2122,7 @@ _Pragma ("GCC diagnostic pop")
 
 /* static lib rename */
 #define secure_getenv _gnutls_secure_getenv
+extern char *secure_getenv(const char *name);
 
 /* Define to the equivalent of the C99 'restrict' keyword, or to
  nothing if this is not supported.Do not define if restrict is
