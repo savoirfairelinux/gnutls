@@ -90,6 +90,9 @@ extern int rpl_vprintf(const char *format, va_list args);
 #define vprintf rpl_vprintf
 extern int rpl_vfprintf(FILE *fp, const char *format, va_list args);
 #define vfprintf rpl_vfprintf
+extern off64_t vfzprintf(FILE *fp, const char *format, va_list args);
+extern ptrdiff_t vsnzprintf(char *str, size_t size, const char *format, va_list args);
+extern ptrdiff_t vszprintf(char *str, const char *format, va_list args);
 #if GNULIB_NONBLOCKING
 extern int rpl_putchar(int c);
 #define putchar rpl_putchar
