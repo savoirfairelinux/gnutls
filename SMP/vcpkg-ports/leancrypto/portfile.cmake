@@ -24,6 +24,13 @@ vcpkg_configure_meson(
         -Dhqc_128=disabled
         -Dhqc_192=disabled
         -Dhqc_256=disabled
+        # GnuTLS provides AES and already links the unprefixed AES-NI symbols.
+        -Daes_block=disabled
+        -Daes_cbc=disabled
+        -Daes_ctr=disabled
+        -Daes_kw=disabled
+        -Daes_gcm=disabled
+        -Daes_xts=disabled
 )
 vcpkg_install_meson()
 vcpkg_fixup_pkgconfig()
