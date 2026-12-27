@@ -30,8 +30,9 @@ Visual Studio solution and project files are located in the `SMP/` directory:
 ### Post-quantum cryptography
 
 The x64 `ReleaseDLLStaticDeps` build can use Leancrypto for hybrid ML-KEM TLS
-groups and ML-DSA signatures. From the repository root, with vcpkg and
-clang-cl installed:
+groups and ML-DSA signatures. It uses the Visual Studio ClangCL toolset
+because Leancrypto's headers use Clang extensions. From the repository root,
+with vcpkg and the Visual Studio C++ Clang tools installed:
 
 ```bat
 vcpkg install leancrypto:x64-windows-static-md --overlay-ports=SMP\vcpkg-ports --x-install-root=vcpkg-installed

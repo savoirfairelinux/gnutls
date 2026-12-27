@@ -548,6 +548,7 @@ del /f /q "$(OutDir)licenses\gnutls.txt"
   </ItemDefinitionGroup>
   <Target Name="ValidateLeancryptoConfiguration" BeforeTargets="PrepareForBuild" Condition="'$(LeancryptoRoot)' != ''">
     <Error Condition="'$(Configuration)|$(Platform)' != 'ReleaseDLLStaticDeps|x64'" Text="LeancryptoRoot is supported only for ReleaseDLLStaticDeps|x64." />
+    <Error Condition="'$(PlatformToolset)' != 'ClangCL'" Text="Leancrypto requires the ClangCL toolset." />
     <Error Condition="!Exists('$(LeancryptoRoot)\lib\leancrypto.lib')" Text="LeancryptoRoot must point to a static Leancrypto installation." />
   </Target>
   <ImportGroup Label="ExtensionTargets">
